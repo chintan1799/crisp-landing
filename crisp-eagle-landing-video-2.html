@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRISP — Seeing what others can't</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500;9..144,600&family=Spectral:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#f3ede2;--ink-dim:#a9a395;--gold:#e0a44a;--gold-soft:#f0c987;
+    --navy:#070d16;--line:rgba(243,237,226,.14);
+    --mono:'JetBrains Mono',monospace;--serif:'Fraunces',serif;--body:'Spectral',serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--navy);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mix-blend-mode:overlay}
+  nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:26px 38px;mix-blend-mode:difference}
+  .wordmark{font-family:var(--serif);font-weight:500;font-size:23px;letter-spacing:.18em;color:#fff;display:flex;align-items:center;gap:10px}
+  .wordmark .mark{width:11px;height:11px;border:1.5px solid #fff;transform:rotate(45deg)}
+  .nav-cta{font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.5);padding:10px 18px;border-radius:2px;transition:.3s}
+  .nav-cta:hover{background:#fff;color:#000}
+  .rail{position:fixed;left:38px;top:50%;transform:translateY(-50%);z-index:40;display:flex;flex-direction:column;pointer-events:none}
+  .rail-track{position:absolute;left:3px;top:6px;bottom:6px;width:1px;background:var(--line)}
+  .rail-fill{position:absolute;left:3px;top:6px;width:1px;background:var(--gold);height:0;transition:height .12s linear}
+  .rail-step{position:relative;display:flex;align-items:center;gap:14px;height:54px;opacity:.35;transition:opacity .4s}
+  .rail-step .dot{width:7px;height:7px;border-radius:50%;background:var(--ink-dim);flex:none;transition:.4s}
+  .rail-step .lbl{font-family:var(--mono);font-size:9.5px;letter-spacing:.3em;text-transform:uppercase}
+  .rail-step.on{opacity:1}
+  .rail-step.on .dot{background:var(--gold);box-shadow:0 0 0 4px rgba(224,164,74,.18)}
+  .scroll-hero{position:relative;height:560vh}
+  .stage{position:sticky;top:0;height:100vh;width:100%;overflow:hidden;background:#0a1622}
+  #footage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
+  #scene{position:absolute;inset:0;width:100%;height:100%;display:block;opacity:1;transition:opacity .6s}
+  .stage::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;
+    background:radial-gradient(120% 90% at 50% 50%,transparent 45%,rgba(3,7,12,.55) 100%)}
+  .overlays{position:absolute;inset:0;z-index:10;pointer-events:none}
+  .phase{position:absolute;left:0;right:0;padding:0 8vw;max-width:760px;opacity:0;will-change:opacity,transform}
+  .phase .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);margin-bottom:22px;display:flex;align-items:center;gap:14px}
+  .phase .eyebrow::before{content:"";width:34px;height:1px;background:var(--gold)}
+  .phase h2{font-family:var(--serif);font-weight:300;font-size:clamp(38px,5.6vw,76px);line-height:1.02;letter-spacing:-.015em;margin-bottom:24px;text-shadow:0 2px 40px rgba(0,0,0,.5)}
+  .phase h2 em{font-style:italic;color:var(--gold-soft)}
+  .phase p{font-size:clamp(16px,1.5vw,20px);line-height:1.6;color:var(--ink);font-weight:300;max-width:46ch;text-shadow:0 2px 24px rgba(0,0,0,.6)}
+  .p1{top:24vh;left:8vw}
+  .p2{top:24vh;right:8vw;left:auto;text-align:right}
+  .p2 .eyebrow{justify-content:flex-end}.p2 .eyebrow::before{order:2}.p2 p{margin-left:auto}
+  .p3{bottom:18vh;left:8vw}
+  .p4{top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;max-width:680px}
+  .p4 .eyebrow{justify-content:center}
+  .scroll-hint{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);z-index:12;font-family:var(--mono);font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:10px;animation:fade 3s ease-in-out infinite;text-shadow:0 1px 10px rgba(0,0,0,.7)}
+  .scroll-hint .ln{width:1px;height:34px;background:linear-gradient(var(--ink),transparent)}
+  @keyframes fade{0%,100%{opacity:.3}50%{opacity:.9}}
+  .close{position:relative;z-index:20;background:var(--navy);padding:18vh 8vw 12vh;text-align:center;border-top:1px solid var(--line)}
+  .close .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold);margin-bottom:30px}
+  .close h3{font-family:var(--serif);font-weight:300;font-size:clamp(32px,4.5vw,58px);line-height:1.08;letter-spacing:-.01em;margin-bottom:18px}
+  .close h3 em{font-style:italic;color:var(--gold-soft)}
+  .close .sub{font-size:18px;color:var(--ink-dim);font-weight:300;max-width:52ch;margin:0 auto 46px;line-height:1.6}
+  .capture{display:flex;gap:10px;max-width:440px;margin:0 auto;flex-wrap:wrap;justify-content:center}
+  .capture input{flex:1;min-width:220px;background:transparent;border:1px solid var(--line);color:var(--ink);padding:15px 18px;font-family:var(--body);font-size:15px;border-radius:2px;outline:none;transition:.3s}
+  .capture input:focus{border-color:var(--gold)}
+  .capture button{background:var(--gold);color:#1a1206;border:none;padding:15px 28px;border-radius:2px;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;font-weight:500;transition:.3s}
+  .capture button:hover{background:var(--gold-soft)}
+  .disclaimer{margin-top:40px;font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;color:rgba(169,163,149,.5);max-width:60ch;margin:40px auto 0;line-height:1.7}
+  @media(max-width:720px){.rail{display:none}.phase{padding:0 7vw;max-width:none}.p2{text-align:left}.p2 .eyebrow{justify-content:flex-start}.p2 .eyebrow::before{order:0}.p2 p{margin-left:0}nav{padding:20px 22px}}
+</style>
+</head>
+<body>
+<div class="grain"></div>
+<nav>
+  <div class="wordmark"><span class="mark"></span>CRISP</div>
+  <a href="#access" class="nav-cta">Request access</a>
+</nav>
+<div class="rail" id="rail">
+  <div class="rail-track"></div><div class="rail-fill" id="railFill"></div>
+  <div class="rail-step" data-i="0"><span class="dot"></span><span class="lbl">Soar</span></div>
+  <div class="rail-step" data-i="1"><span class="dot"></span><span class="lbl">Spot</span></div>
+  <div class="rail-step" data-i="2"><span class="dot"></span><span class="lbl">Dive</span></div>
+  <div class="rail-step" data-i="3"><span class="dot"></span><span class="lbl">Catch</span></div>
+</div>
+<section class="scroll-hero" id="hero">
+  <div class="stage">
+    <!-- Real footage (clip 2). Keep eagle-scrub-2.mp4 + eagle-2-poster.jpg in the SAME folder as this HTML. -->
+    <video id="footage" muted playsinline preload="auto" poster="eagle-2-poster.jpg" src="eagle-scrub-2.mp4"></video>
+    <!-- Fallback animation (shows if the video can't load, e.g. in a preview) -->
+    <canvas id="scene"></canvas>
+    <div class="overlays">
+      <div class="phase p1"><div class="eyebrow">01 — Perspective</div>
+        <h2>Everyone reads the<br><em>same screen.</em></h2>
+        <p>Same filters. Same ratios. Same crowded trades. Edge doesn't live where everyone is already looking.</p></div>
+      <div class="phase p2"><div class="eyebrow">02 — Signal</div>
+        <h2>We see what the<br>screen <em>hides.</em></h2>
+        <p>CRISP reads across fundamentals, ownership shifts, and management behaviour — surfacing the signal before it becomes consensus.</p></div>
+      <div class="phase p3"><div class="eyebrow">03 — Conviction</div>
+        <h2>Then we go <em>deep.</em></h2>
+        <p>Not a screener. A research engine that pressure-tests one thesis at a time, the way a disciplined analyst would — only faster.</p></div>
+      <div class="phase p4"><div class="eyebrow">04 — Returns</div>
+        <h2>And surface with the<br>one that <em>matters.</em></h2>
+        <p>Sharp sight. Deep work. A repeatable process — not a lucky catch.</p></div>
+    </div>
+    <div class="scroll-hint"><span>Scroll</span><span class="ln"></span></div>
+  </div>
+</section>
+<section class="close" id="access">
+  <div class="kicker">CRISP — Indian equity research, sharpened</div>
+  <h3>Sharp sight. Deep work.<br>One <em>disciplined</em> catch at a time.</h3>
+  <p class="sub">A research copilot built on a framework refined over years of real picks. Be among the first to fly with it.</p>
+  <div class="capture"><input type="email" placeholder="you@firm.com" aria-label="email">
+    <button onclick="this.textContent='On the list \u2713'">Request access</button></div>
+  <p class="disclaimer">CRISP is a research tool, not investment advice. Markets carry risk; past performance never guarantees future results. Replace this copy with your registered-entity / SEBI disclosures before launch.</p>
+</section>
+<script>
+const hero=document.getElementById('hero'),cv=document.getElementById('scene'),ctx=cv.getContext('2d');
+const v=document.getElementById('footage'),railFill=document.getElementById('railFill');
+const steps=[...document.querySelectorAll('.rail-step')],phases=[...document.querySelectorAll('.phase')];
+
+/* ---- video takes over once it can seek; canvas is the fallback ---- */
+let useVideo=false;
+v.addEventListener('loadeddata',()=>{ if(v.duration){useVideo=true; v.style.opacity=1; cv.style.opacity=0;} });
+v.addEventListener('error',()=>{useVideo=false;});
+
+let W=0,H=0,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+window.addEventListener('resize',resize);resize();
+let target=0,prog=0;
+function sp(){const r=hero.getBoundingClientRect();const t=hero.offsetHeight-window.innerHeight;target=Math.min(Math.max(-r.top/t,0),1);}
+window.addEventListener('scroll',sp,{passive:true});sp();
+const clamp=(v,a,b)=>Math.min(Math.max(v,a),b),lerp=(a,b,t)=>a+(b-a)*t,smooth=t=>t*t*(3-2*t);
+const seg=(p,a,b)=>smooth(clamp((p-a)/(b-a),0,1));
+function mix(c1,c2,t){const a=c1.match(/\d+/g).map(Number),b=c2.match(/\d+/g).map(Number);return`rgb(${a.map((v,i)=>Math.round(lerp(v,b[i],t)))})`;}
+function bnd(p,s,e,f=0.04){if(p<s||p>e)return 0;return Math.min((p-s)/f,(e-p)/f,1);}
+const SKY='rgb(150,176,196)',DUSK='rgb(58,82,104)',DEEP='rgb(7,13,22)',OCEAN='rgb(14,34,52)';
+function eagle(cx,cy,s,tk,gl){ctx.save();ctx.translate(cx,cy);const sp=120*s;const w=d=>{ctx.beginPath();ctx.moveTo(d*4*s,16*s);ctx.quadraticCurveTo(d*sp*(1-0.45*tk),4*s-56*s*tk,d*sp*(1-0.55*tk),22*s-70*s*tk);ctx.quadraticCurveTo(d*sp*0.4,26*s-10*s*tk,d*5*s,30*s);ctx.closePath();ctx.fill();};ctx.fillStyle='rgba(18,22,28,.94)';w(-1);w(1);ctx.beginPath();ctx.ellipse(0,12*s,8*s,30*s,0,0,7);ctx.fill();ctx.beginPath();ctx.ellipse(0,40*s,6*s,8*s,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(0,-16*s);ctx.lineTo(-9*s,-30*s);ctx.lineTo(9*s,-30*s);ctx.closePath();ctx.fill();ctx.strokeStyle=`rgba(240,201,135,${0.5*gl})`;ctx.lineWidth=1.4*s;ctx.beginPath();ctx.moveTo(sp*(1-0.55*tk),22*s-70*s*tk);ctx.quadraticCurveTo(sp*0.4,26*s-10*s*tk,5*s,30*s);ctx.stroke();ctx.restore();}
+function drawCanvas(p,t){let top,bot;if(p<0.5){const k=seg(p,0,0.5);top=mix(SKY,DUSK,k);bot=mix('rgb(120,150,172)',OCEAN,k);}else{const k=seg(p,0.5,1);top=mix(DUSK,DEEP,k);bot=mix(OCEAN,'rgb(9,20,32)',k);}const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bot);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);const zoom=lerp(1,3,seg(p,0.42,0.76)),oa=clamp(seg(p,0.18,0.5)*0.9,0,0.9);ctx.save();ctx.globalAlpha=oa;ctx.strokeStyle='rgba(120,170,190,.35)';for(let i=0;i<26;i++){const yy=(H*0.55)+(i*16*zoom)-((t*0.012)%(16*zoom));ctx.lineWidth=lerp(.5,1.6,i/26);ctx.beginPath();for(let x=0;x<=W;x+=22){const yo=Math.sin((x*0.018)+(i*0.6)+t*0.0014)*4*zoom;x===0?ctx.moveTo(x,yy+yo):ctx.lineTo(x,yy+yo);}ctx.stroke();}ctx.restore();const dK=seg(p,0.44,0.74),rK=seg(p,0.78,1);let ex=W*0.5+Math.sin(t*0.0006)*W*0.04*(1-dK),ey=lerp(H*0.30,H*0.82,dK);if(rK>0)ey=lerp(H*0.82,H*0.40,rK);let es=lerp(0.8,1.55,dK);if(rK>0)es=lerp(1.55,1,rK);let tk=dK*(1-rK*0.65),gl=clamp(seg(p,0.1,0.4)+rK,0,1);const ra=bnd(p,0.20,0.46,0.05);if(ra>0){const rx=W*0.5,ry=H*0.7,rr=lerp(58,26,seg(p,0.24,0.42));ctx.save();ctx.globalAlpha=ra;ctx.strokeStyle='rgba(224,164,74,.9)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(rx,ry,rr,0,7);ctx.stroke();ctx.beginPath();ctx.arc(rx,ry,rr*0.6,0,7);ctx.globalAlpha=ra*0.5;ctx.stroke();ctx.globalAlpha=ra;for(let i=0;i<4;i++){const a=i*Math.PI/2;ctx.beginPath();ctx.moveTo(rx+Math.cos(a)*(rr-6),ry+Math.sin(a)*(rr-6));ctx.lineTo(rx+Math.cos(a)*(rr+6),ry+Math.sin(a)*(rr+6));ctx.stroke();}ctx.fillStyle=`rgba(240,201,135,${ra})`;ctx.beginPath();ctx.arc(rx,ry,2.2,0,7);ctx.fill();ctx.restore();}eagle(ex,ey,es,tk,gl);if(rK>0){ctx.save();ctx.globalAlpha=clamp(seg(p,0.79,0.86),0,1);ctx.fillStyle='rgba(240,201,135,.95)';ctx.beginPath();ctx.ellipse(ex,ey+40*es,9*es,3.4*es,0,0,7);ctx.fill();ctx.restore();}const spl=Math.exp(-Math.pow((p-0.77)/0.028,2));if(spl>0.01){ctx.save();ctx.globalAlpha=spl;const sx=W*0.5,sy=H*0.82;ctx.strokeStyle='rgba(220,240,250,.9)';for(let i=0;i<18;i++){const a=i/18*Math.PI*2,d=lerp(8,90,1-spl);ctx.lineWidth=lerp(2.4,.4,1-spl);ctx.beginPath();ctx.moveTo(sx+Math.cos(a)*8,sy+Math.sin(a)*8);ctx.lineTo(sx+Math.cos(a)*d,sy+Math.sin(a)*d*0.6);ctx.stroke();ctx.fillStyle='rgba(240,250,255,.9)';ctx.beginPath();ctx.arc(sx+Math.cos(a)*d,sy+Math.sin(a)*d*0.6,lerp(2.6,.6,1-spl),0,7);ctx.fill();}ctx.restore();}const vg=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.45)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}
+function render(t){
+  prog+=(target-prog)*0.09;const p=prog;
+  if(useVideo){ if(v.duration) v.currentTime=p*v.duration; }
+  else drawCanvas(p,t);
+  /* overlay copy — bands tuned to the real footage beats:
+     soar 0–4s · signal/descent 3–6s · strike+submerge 7–10s · emerge w/ fish 12–15s */
+  phases[0].style.opacity=bnd(p,0.02,0.18);
+  phases[1].style.opacity=bnd(p,0.22,0.40);
+  phases[2].style.opacity=bnd(p,0.46,0.64);
+  phases[3].style.opacity=bnd(p,0.80,0.97);
+  phases.forEach(el=>{const o=parseFloat(el.style.opacity)||0;el.style.transform=el.classList.contains('p4')?`translate(-50%,-50%) translateY(${(1-o)*16}px)`:`translateY(${(1-o)*22}px)`;});
+  railFill.style.height=(p*100*0.93)+'%';
+  const active=p<0.22?0:p<0.44?1:p<0.75?2:3;
+  steps.forEach((s,i)=>s.classList.toggle('on',i===active));
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
